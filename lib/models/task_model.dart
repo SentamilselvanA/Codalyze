@@ -11,6 +11,8 @@ enum TaskCategory {
   monthly,
   @HiveField(2)
   yearly,
+  @HiveField(3)
+  weekly,
 }
 
 @HiveType(typeId: 1)

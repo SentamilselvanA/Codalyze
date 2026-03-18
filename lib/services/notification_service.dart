@@ -39,33 +39,73 @@ class NotificationService {
   Future<void> scheduleTaskReminder(Task task) async {
     if (task.dueDate == null) return;
     
-    // Don't schedule if due date is in the past
-    if (task.dueDate!.isBefore(DateTime.now())) return;
-
-    final id = task.id.hashCode;
+    final now = DateTime.now();
+    final baseId = task.id.hashCode.abs();
     
-    await _notificationsPlugin.zonedSchedule(
-      id,
-      'Task Reminder: ${task.title}',
-      task.description.isEmpty ? 'Your task is due soon!' : task.description,
-      tz.TZDateTime.from(task.dueDate!, tz.local),
-      const NotificationDetails(
-        android: AndroidNotificationDetails(
-          'task_reminders',
-          'Task Reminders',
-          channelDescription: 'Notifications for task deadlines',
-          importance: Importance.max,
-          priority: Priority.high,
+    // Milestones: 1 day, 12 hours, 3 hours before
+    final milestones = {
+      1: task.dueDate!.subtract(const Duration(days: 1)),    // ID: baseId + 1
+      12: task.dueDate!.subtract(const Duration(hours: 12)), // ID: baseId + 12
+      3: task.dueDate!.subtract(const Duration(hours: 3)),   // ID: baseId + 3
+    };
+
+    for (var entry in milestones.entries) {
+      final hoursBefore = entry.key;
+      final scheduleTime = entry.value;
+
+      // Only schedule if it's in the future
+      if (scheduleTime.isAfter(now)) {
+        await _notificationsPlugin.zonedSchedule(
+          baseId + hoursBefore,
+          'Task Reminder (${hoursBefore}h to go)',
+          'Your task "${task.title}" is due in $hoursBefore hours!',
+          tz.TZDateTime.from(scheduleTime, tz.local),
+          const NotificationDetails(
+            android: AndroidNotificationDetails(
+              'task_milestone_reminders',
+              'Task Milestone Reminders',
+              channelDescription: 'Notifications for milestone alerts',
+              importance: Importance.max,
+              priority: Priority.high,
+            ),
+            iOS: DarwinNotificationDetails(),
+          ),
+          androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime,
+        );
+      }
+    }
+
+    // Also schedule the final due date reminder
+    if (task.dueDate!.isAfter(now)) {
+      await _notificationsPlugin.zonedSchedule(
+        baseId,
+        'Task Deadline',
+        'Your task "${task.title}" is due now!',
+        tz.TZDateTime.from(task.dueDate!, tz.local),
+        const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'task_deadlines',
+            'Task Deadlines',
+            channelDescription: 'Notifications for exact task deadlines',
+            importance: Importance.max,
+            priority: Priority.high,
+          ),
+          iOS: DarwinNotificationDetails(),
         ),
-        iOS: DarwinNotificationDetails(),
-      ),
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-      uiLocalNotificationDateInterpretation:
-          UILocalNotificationDateInterpretation.absoluteTime,
-    );
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
+      );
+    }
   }
 
   Future<void> cancelTaskReminder(Task task) async {
-    await _notificationsPlugin.cancel(task.id.hashCode);
+    final baseId = task.id.hashCode.abs();
+    await _notificationsPlugin.cancel(baseId);      // Original/Final
+    await _notificationsPlugin.cancel(baseId + 1);  // 1d
+    await _notificationsPlugin.cancel(baseId + 12); // 12h
+    await _notificationsPlugin.cancel(baseId + 3);  // 3h
   }
 }

@@ -15,6 +15,7 @@ class TaskProvider with ChangeNotifier {
   TaskCategory? _filterCategory;
   TaskStatus? _filterStatus;
   bool _filterImportant = false;
+  bool _filterToday = false;
   bool _showArchived = false;
   int _dailyGoal = 5;
 
@@ -24,6 +25,7 @@ class TaskProvider with ChangeNotifier {
   TaskCategory? get filterCategory => _filterCategory;
   TaskStatus? get filterStatus => _filterStatus;
   bool get filterImportant => _filterImportant;
+  bool get filterToday => _filterToday;
   bool get showArchived => _showArchived;
 
   List<Task> get tasks {
@@ -37,7 +39,19 @@ class TaskProvider with ChangeNotifier {
       final matchesStatus = _filterStatus == null || task.status == _filterStatus;
       final matchesImportant = !_filterImportant || task.isImportant;
       
-      return matchesSearch && matchesCategory && matchesStatus && matchesImportant;
+      bool matchesToday = true;
+      if (_filterToday) {
+        if (task.dueDate == null) {
+          matchesToday = false;
+        } else {
+          final now = DateTime.now();
+          final today = DateTime(now.year, now.month, now.day);
+          final taskDate = DateTime(task.dueDate!.year, task.dueDate!.month, task.dueDate!.day);
+          matchesToday = taskDate.isAtSameMomentAs(today);
+        }
+      }
+      
+      return matchesSearch && matchesCategory && matchesStatus && matchesImportant && matchesToday;
     }).toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   }
@@ -135,11 +149,17 @@ class TaskProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  void toggleFilterToday() {
+    _filterToday = !_filterToday;
+    notifyListeners();
+  }
+
   void clearFilters() {
     _searchQuery = '';
     _filterCategory = null;
     _filterStatus = null;
     _filterImportant = false;
+    _filterToday = false;
     notifyListeners();
   }
 
@@ -368,5 +388,25 @@ class TaskProvider with ChangeNotifier {
     }
 
     return currentStreak;
+  }
+
+  String generateInsightText() {
+    final daily = detailedCategoryStats[TaskCategory.daily]?['completed'] ?? 0;
+    final dailyTotal = detailedCategoryStats[TaskCategory.daily]?['total'] ?? 0;
+    final monthly = detailedCategoryStats[TaskCategory.monthly]?['completed'] ?? 0;
+    final monthlyTotal = detailedCategoryStats[TaskCategory.monthly]?['total'] ?? 0;
+    
+    double dRate = dailyTotal == 0 ? 0 : daily / dailyTotal;
+    double mRate = monthlyTotal == 0 ? 0 : monthly / monthlyTotal;
+    
+    if (dRate > mRate && (dRate - mRate) > 0.1) {
+      return "You focus more on Daily tasks than Monthly goals. Great consistency!";
+    } else if (mRate > dRate && (mRate - dRate) > 0.1) {
+      return "You hit your Monthly milestones effectively. Don't forget daily habits!";
+    } else if (dailyTotal == 0 && monthlyTotal == 0) {
+      return "Start adding tasks to see personalized insights.";
+    } else {
+      return "You have a balanced approach across goal categories.";
+    }
   }
 }

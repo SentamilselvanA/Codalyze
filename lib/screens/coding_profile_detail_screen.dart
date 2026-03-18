@@ -67,7 +67,6 @@ class _CodingProfileDetailScreenState extends State<CodingProfileDetailScreen> {
     final hasError = data != null && data['error'] != null;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
       body: RefreshIndicator(
         onRefresh: () async => provider.refreshProfile(widget.profile.id),
         color: _accent,

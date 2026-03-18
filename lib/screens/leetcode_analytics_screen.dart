@@ -12,7 +12,6 @@ class LeetCodeAnalyticsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('LeetCode Analytics', style: TextStyle(fontWeight: FontWeight.bold)),
         backgroundColor: Colors.transparent,

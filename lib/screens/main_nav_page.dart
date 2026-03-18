@@ -32,13 +32,11 @@ class _MainNavPageState extends State<MainNavPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
       appBar: AppBar(
         title: Text(
           _titles[_selectedIndex],
-          style: const TextStyle(color: AppColors.textMain, fontWeight: FontWeight.bold),
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
-        backgroundColor: AppColors.background,
         elevation: 0,
         centerTitle: true,
       ),
@@ -53,7 +51,6 @@ class _MainNavPageState extends State<MainNavPage> {
             _selectedIndex = index;
           });
         },
-        backgroundColor: AppColors.surface,
         indicatorColor: Colors.orange.withOpacity(0.2),
         destinations: const [
           NavigationDestination(

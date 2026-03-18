@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../models/coding_profile_model.dart';
@@ -23,6 +24,16 @@ class CodingProfileProvider with ChangeNotifier {
 
   void _loadProfiles() {
     _profiles = _profileBox.values.toList();
+    // Load cached stats into memory so data survives app restarts
+    for (var profile in _profiles) {
+      if (profile.cachedStatsJson != null) {
+        try {
+          _profileData[profile.id] = jsonDecode(profile.cachedStatsJson!);
+        } catch (e) {
+          debugPrint('Failed to parse cached stats for ${profile.username}: $e');
+        }
+      }
+    }
     notifyListeners();
   }
 
@@ -88,8 +99,15 @@ class CodingProfileProvider with ChangeNotifier {
         _profileData[id] = data;
         profile.lastSyncAt = DateTime.now();
         profile.status = 'ok';
+        profile.cachedStatsJson = jsonEncode(data); // persist to Hive
       } else {
-        _profileData[id] = data ?? {'error': 'Unknown error occurred'};
+        // If there's an error, keep the cached data in memory but update status
+        if (!_profileData.containsKey(id)) {
+          _profileData[id] = data ?? {'error': 'Unknown error occurred'};
+        } else {
+          // just augment the existing map with the new error message for UI to show
+          _profileData[id]['error'] = data?['error'] ?? 'Unknown error occurred';
+        }
         profile.status = 'error';
       }
       await profile.save();

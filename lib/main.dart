@@ -9,6 +9,7 @@ import 'providers/timer_provider.dart';
 import 'providers/task_provider.dart';
 import 'providers/leetcode_provider.dart';
 import 'providers/coding_profile_provider.dart';
+import 'models/focus_area_model.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/main_nav_page.dart';
 import 'providers/user_provider.dart';
@@ -41,6 +42,10 @@ void main() async {
   // Register Coding Profile Adapters
   Hive.registerAdapter(CodingPlatformAdapter());
   Hive.registerAdapter(CodingProfileAdapter());
+
+  // Register Focus Area Adapters
+  Hive.registerAdapter(FocusAreaAdapter());
+  Hive.registerAdapter(FocusAreaStatusAdapter());
   
   // Initialize Services
   await NotificationService().init();

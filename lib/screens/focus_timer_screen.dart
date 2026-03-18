@@ -18,7 +18,6 @@ class FocusTimerScreen extends StatelessWidget {
         }
 
         return Scaffold(
-          backgroundColor: AppColors.background,
           body: Container(
             width: double.infinity,
             height: double.infinity,

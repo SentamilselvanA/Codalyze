@@ -21,7 +21,6 @@ class _LeetCodeQuestionLogScreenState extends State<LeetCodeQuestionLogScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('Question Log', style: TextStyle(fontWeight: FontWeight.bold)),
         backgroundColor: Colors.transparent,

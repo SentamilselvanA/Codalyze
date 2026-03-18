@@ -24,13 +24,14 @@ class CodingProfileAdapter extends TypeAdapter<CodingProfile> {
       addedAt: fields[4] as DateTime,
       lastSyncAt: fields[5] as DateTime?,
       status: fields[6] as String,
+      cachedStatsJson: fields[7] as String?,
     );
   }
 
   @override
   void write(BinaryWriter writer, CodingProfile obj) {
     writer
-      ..writeByte(7)
+      ..writeByte(8)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -44,7 +45,9 @@ class CodingProfileAdapter extends TypeAdapter<CodingProfile> {
       ..writeByte(5)
       ..write(obj.lastSyncAt)
       ..writeByte(6)
-      ..write(obj.status);
+      ..write(obj.status)
+      ..writeByte(7)
+      ..write(obj.cachedStatsJson);
   }
 
   @override

@@ -44,11 +44,9 @@ class _CodingAnalyticsPageState extends State<CodingAnalyticsPage> with SingleTi
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(50),
         child: AppBar(
-          backgroundColor: AppColors.background,
           elevation: 0,
           bottom: TabBar(
             controller: _tabController,

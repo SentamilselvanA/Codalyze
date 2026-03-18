@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../models/leetcode_model.dart';
+import '../models/focus_area_model.dart';
 import '../repositories/leetcode_repository.dart';
 import '../services/leetcode_api_service.dart';
 import '../services/backup_service.dart';
@@ -12,6 +13,7 @@ class LeetCodeProvider with ChangeNotifier {
   List<LeetCodeQuestion> _questions = [];
   List<LeetCodeContest> _contests = [];
   List<LeetCodeSnapshot> _snapshots = [];
+  List<FocusArea> _focusAreas = [];
   bool _isLoading = false;
   String? _error;
 
@@ -19,6 +21,7 @@ class LeetCodeProvider with ChangeNotifier {
   List<LeetCodeQuestion> get questions => _questions;
   List<LeetCodeContest> get contests => _contests;
   List<LeetCodeSnapshot> get snapshots => _snapshots;
+  List<FocusArea> get focusAreas => _focusAreas;
   bool get isLoading => _isLoading;
   String? get error => _error;
 
@@ -32,6 +35,7 @@ class LeetCodeProvider with ChangeNotifier {
     _questions = _repository.getAllQuestions();
     _contests = _repository.getContests();
     _snapshots = _repository.getSnapshots();
+    _focusAreas = _repository.getFocusAreas();
     notifyListeners();
   }
 
@@ -144,6 +148,40 @@ class LeetCodeProvider with ChangeNotifier {
       }
     }
     return stats;
+  }
+
+  // Focus Area actions
+  Future<void> addFocusArea(FocusArea area) async {
+    await _repository.addFocusArea(area);
+    _loadData();
+  }
+
+  Future<void> updateFocusArea(FocusArea area) async {
+    await _repository.updateFocusArea(area);
+    _loadData();
+  }
+
+  Future<void> deleteFocusArea(String id) async {
+    await _repository.deleteFocusArea(id);
+    _loadData();
+  }
+
+  Future<void> toggleFocusAreaStatus(FocusArea area) async {
+    final updated = area.copyWith(
+      status: area.status == FocusAreaStatus.strong ? FocusAreaStatus.weak : FocusAreaStatus.strong,
+      lastWorkedAt: DateTime.now(),
+    );
+    await updateFocusArea(updated);
+  }
+
+  List<String> get suggestedStrongAreas {
+    final stats = topicStats;
+    // Suggest topics where user solved 3 or more questions
+    return stats.entries
+        .where((e) => e.value >= 3)
+        .map((e) => e.key)
+        .where((topic) => !_focusAreas.any((fa) => fa.name == topic))
+        .toList();
   }
 
   Future<void> exportToPdf() async {

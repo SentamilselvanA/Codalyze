@@ -18,7 +18,6 @@ class AnalyticsDashboardPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
       body: RefreshIndicator(
         onRefresh: () => context.read<CodingProfileProvider>().refreshAllActive(),
         color: Colors.orange,

@@ -36,7 +36,6 @@ class DashboardScreen extends StatelessWidget {
                   expandedHeight: 100,
                   pinned: true,
                   elevation: 0,
-                  backgroundColor: AppColors.background,
                   flexibleSpace: FlexibleSpaceBar(
                     title: const Text(
                       'Welcome Back',
@@ -78,9 +77,9 @@ class DashboardScreen extends StatelessWidget {
                   sliver: SliverList(
                     delegate: SliverChildListDelegate([
                       _buildTimerCard(context),
-                      _buildOverviewCard(provider),
-                      const SizedBox(height: 20),
-                      _buildDailyGoalCard(context, provider),
+                      _buildHeader(context, provider),
+                      const SizedBox(height: 25),
+                      _buildOverviewCard(context, provider),
                       const SizedBox(height: 30),
                       if (provider.totalTasks == 0)
                         _buildEmptyState(context),
@@ -260,7 +259,36 @@ class DashboardScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildOverviewCard(TaskProvider provider) {
+  Widget _buildHeader(BuildContext context, TaskProvider provider) {
+    if (provider.totalTasks == 0) return const SizedBox.shrink();
+    
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          const Text(
+            "Today's Focus",
+            style: TextStyle(
+              color: AppColors.textMain,
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              provider.clearFilters();
+              provider.toggleFilterToday();
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const TaskListScreen()));
+            },
+            child: const Text('View All', style: TextStyle(color: AppColors.primaryLight)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOverviewCard(BuildContext context, TaskProvider provider) {
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
@@ -322,15 +350,26 @@ class DashboardScreen extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _buildStat('Done', provider.completedTasks),
-              _buildStat('Pending', provider.pendingTasks),
+              _buildStat(context, 'Done', provider.completedTasks, onTap: () {
+                provider.clearFilters();
+                provider.setFilterStatus(TaskStatus.completed);
+                Navigator.push(context, MaterialPageRoute(builder: (_) => const TaskListScreen()));
+              }),
+              _buildStat(context, 'Pending', provider.pendingTasks, onTap: () {
+                provider.clearFilters();
+                provider.setFilterStatus(TaskStatus.pending);
+                Navigator.push(context, MaterialPageRoute(builder: (_) => const TaskListScreen()));
+              }),
               Tooltip(
                 message: 'Streak increases when you complete at least 1 Daily task per day.',
                 triggerMode: TooltipTriggerMode.tap,
                 showDuration: const Duration(seconds: 3),
-                child: _buildStat('Streak', provider.streak),
+                child: _buildStat(context, 'Streak', provider.streak),
               ),
-              _buildStat('Total', provider.totalTasks),
+              _buildStat(context, 'Total', provider.totalTasks, onTap: () {
+                provider.clearFilters();
+                Navigator.push(context, MaterialPageRoute(builder: (_) => const TaskListScreen()));
+              }),
             ],
           ),
         ],
@@ -338,22 +377,26 @@ class DashboardScreen extends StatelessWidget {
     ).animate().fadeIn().scale();
   }
 
-  Widget _buildStat(String label, int count) {
-    return Column(
-      children: [
-        Text(
-          count.toString(),
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
+  Widget _buildStat(BuildContext context, String label, int count, {VoidCallback? onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Column(
+        children: [
+          Text(
+            count.toString(),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+            ),
           ),
-        ),
-        Text(
-          label,
-          style: const TextStyle(color: Colors.white70, fontSize: 12),
-        ),
-      ],
+          Text(
+            label,
+            style: const TextStyle(color: Colors.white70, fontSize: 12),
+          ),
+        ],
+      ),
     );
   }
 

@@ -256,6 +256,8 @@ class TaskTile extends StatelessWidget {
         return 'MONTHLY';
       case TaskCategory.yearly:
         return 'YEARLY';
+      case TaskCategory.weekly:
+        return 'WEEKLY';
     }
   }
 
@@ -267,6 +269,8 @@ class TaskTile extends StatelessWidget {
         return AppColors.primaryLight;
       case TaskCategory.yearly:
         return AppColors.accent1;
+      case TaskCategory.weekly:
+        return AppColors.info;
     }
   }
 

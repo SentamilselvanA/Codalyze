@@ -141,6 +141,8 @@ class TaskCategoryAdapter extends TypeAdapter<TaskCategory> {
         return TaskCategory.monthly;
       case 2:
         return TaskCategory.yearly;
+      case 3:
+        return TaskCategory.weekly;
       default:
         return TaskCategory.daily;
     }
@@ -157,6 +159,9 @@ class TaskCategoryAdapter extends TypeAdapter<TaskCategory> {
         break;
       case TaskCategory.yearly:
         writer.writeByte(2);
+        break;
+      case TaskCategory.weekly:
+        writer.writeByte(3);
         break;
     }
   }

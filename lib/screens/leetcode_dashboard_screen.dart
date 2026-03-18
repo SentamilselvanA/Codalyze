@@ -15,7 +15,6 @@ class LeetCodeDashboardScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
       body: Consumer<LeetCodeProvider>(
         builder: (context, provider, child) {
           if (provider.profile == null || provider.profile!.username.isEmpty) {
@@ -36,6 +35,10 @@ class LeetCodeDashboardScreen extends StatelessWidget {
                     _buildDailyGoalCard(provider),
                     const SizedBox(height: 30),
                     _buildQuickActions(context),
+                    const SizedBox(height: 30),
+                    _buildSectionHeader('Strong & Focus Areas'),
+                    const SizedBox(height: 15),
+                    _buildFocusAreas(context, provider),
                     const SizedBox(height: 30),
                     _buildSectionHeader('Achievements'),
                     const SizedBox(height: 15),
@@ -415,6 +418,7 @@ class LeetCodeDashboardScreen extends StatelessWidget {
   }
 
   Widget _buildAchievements(LeetCodeProvider provider) {
+    // ... (rest of the code shifted down or kept here)
     final achievements = provider.achievements;
     if (achievements.isEmpty) {
       return Container(
@@ -467,6 +471,133 @@ class LeetCodeDashboardScreen extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildFocusAreas(BuildContext context, LeetCodeProvider provider) {
+    final strongAreas = provider.focusAreas.where((a) => a.status == FocusAreaStatus.strong).toList();
+    final weakAreas = provider.focusAreas.where((a) => a.status == FocusAreaStatus.weak).toList();
+    final suggested = provider.suggestedStrongAreas;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (strongAreas.isNotEmpty || suggested.isNotEmpty) ...[
+          const Text('Strong Areas', style: TextStyle(color: AppColors.textSecondary, fontSize: 14, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              ...strongAreas.map((a) => _buildAreaChip(context, a, provider, true)),
+              ...suggested.map((s) => _buildSuggestedChip(context, s, provider)),
+            ],
+          ),
+          const SizedBox(height: 20),
+        ],
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text('Weak Areas / Need Focus', style: TextStyle(color: AppColors.textSecondary, fontSize: 14, fontWeight: FontWeight.bold)),
+            TextButton.icon(
+              onPressed: () => _showAddFocusAreaDialog(context, provider),
+              icon: const Icon(Icons.add, size: 16, color: Colors.orange),
+              label: const Text('Add', style: TextStyle(color: Colors.orange, fontSize: 12)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        if (weakAreas.isEmpty)
+          const Text('No focus areas added yet. Manually add topics you want to improve!', style: TextStyle(color: AppColors.textDim, fontSize: 12))
+        else
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: weakAreas.map((a) => _buildAreaChip(context, a, provider, false)).toList(),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildAreaChip(BuildContext context, FocusArea area, LeetCodeProvider provider, bool isStrong) {
+    return GestureDetector(
+      onLongPress: () => provider.deleteFocusArea(area.id),
+      onTap: () => provider.toggleFocusAreaStatus(area),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: isStrong ? Colors.green.withOpacity(0.1) : Colors.red.withOpacity(0.1),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: isStrong ? Colors.green.withOpacity(0.5) : Colors.red.withOpacity(0.5)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(isStrong ? Icons.check_circle : Icons.error_outline, size: 14, color: isStrong ? Colors.green : Colors.red),
+            const SizedBox(width: 6),
+            Text(area.name, style: TextStyle(color: isStrong ? Colors.green : Colors.red, fontSize: 12, fontWeight: FontWeight.bold)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSuggestedChip(BuildContext context, String topic, LeetCodeProvider provider) {
+    return GestureDetector(
+      onTap: () {
+        provider.addFocusArea(FocusArea.create(name: topic, status: FocusAreaStatus.strong));
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: Colors.blue.withOpacity(0.1),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.blue.withOpacity(0.3), style: BorderStyle.solid),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.bolt, size: 14, color: Colors.blue),
+            const SizedBox(width: 6),
+            Text(topic, style: const TextStyle(color: Colors.blue, fontSize: 12)),
+            const SizedBox(width: 4),
+            const Icon(Icons.add, size: 12, color: Colors.blue),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showAddFocusAreaDialog(BuildContext context, LeetCodeProvider provider) {
+    final controller = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Text('Add Area to Focus', style: TextStyle(color: AppColors.textMain)),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          style: const TextStyle(color: AppColors.textMain),
+          decoration: const InputDecoration(
+            hintText: 'e.g., Dynamic Programming, Graphs',
+            hintStyle: TextStyle(color: AppColors.textDim),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () {
+              if (controller.text.isNotEmpty) {
+                provider.addFocusArea(FocusArea.create(name: controller.text, status: FocusAreaStatus.weak));
+                Navigator.pop(context);
+              }
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.orange),
+            child: const Text('Add'),
+          ),
+        ],
+      ),
     );
   }
 }

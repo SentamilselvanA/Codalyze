@@ -3,6 +3,9 @@ import 'package:provider/provider.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_heatmap_calendar/flutter_heatmap_calendar.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
 import '../providers/task_provider.dart';
 import '../models/task_model.dart';
 import '../utils/app_colors.dart';
@@ -13,10 +16,18 @@ class AnalyticsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('Task Analytics'),
         backgroundColor: Colors.transparent,
+        actions: [
+          Consumer<TaskProvider>(
+            builder: (context, provider, child) => IconButton(
+              icon: const Icon(Icons.picture_as_pdf, color: Colors.orange),
+              tooltip: 'Export PDF',
+              onPressed: provider.totalTasks > 0 ? () => _exportToPdf(context, provider) : null,
+            ),
+          ),
+        ],
       ),
       body: Consumer<TaskProvider>(
         builder: (context, provider, child) {
@@ -56,6 +67,51 @@ class AnalyticsScreen extends StatelessWidget {
         },
       ),
     );
+  }
+
+  Future<void> _exportToPdf(BuildContext context, TaskProvider provider) async {
+    final pdf = pw.Document();
+
+    pdf.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat.a4,
+        build: (pw.Context context) {
+          return pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Text('Personal Task Tracker Analytics',
+                  style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold)),
+              pw.SizedBox(height: 10),
+              pw.Text('Generated on: ${DateTime.now().toLocal().toString().split('.')[0]}',
+                  style: const pw.TextStyle(fontSize: 12, color: PdfColors.grey)),
+              pw.SizedBox(height: 30),
+              pw.Header(level: 1, text: 'Summary'),
+              pw.Text('Total Tasks: ${provider.totalTasks}', style: const pw.TextStyle(fontSize: 16)),
+              pw.SizedBox(height: 5),
+              pw.Text('Completed Tasks: ${provider.completedTasks}', style: const pw.TextStyle(fontSize: 16)),
+              pw.SizedBox(height: 5),
+              pw.Text('Average Completion Time: ${provider.averageCompletionTime}', style: const pw.TextStyle(fontSize: 16)),
+              pw.SizedBox(height: 30),
+              pw.Header(level: 1, text: 'Insights'),
+              pw.Text(provider.generateInsightText().replaceAll('\n', '\n\n'), style: const pw.TextStyle(fontSize: 14)),
+              pw.SizedBox(height: 30),
+              pw.Header(level: 1, text: 'Category Breakdown'),
+              ...provider.detailedCategoryStats.entries.map((e) {
+                final category = e.key;
+                final data = e.value;
+                return pw.Padding(
+                  padding: const pw.EdgeInsets.only(bottom: 8),
+                  child: pw.Text('- ${category.toString().split('.').last.toUpperCase()}: ${data['completed']} / ${data['total']} completed',
+                      style: const pw.TextStyle(fontSize: 14)),
+                );
+              }),
+            ],
+          );
+        },
+      ),
+    );
+
+    await Printing.sharePdf(bytes: await pdf.save(), filename: 'task_analytics.pdf');
   }
 
   Widget _buildSummarySection(TaskProvider provider) {
@@ -155,8 +211,9 @@ class AnalyticsScreen extends StatelessWidget {
               getTitlesWidget: (value, meta) {
                 switch (value.toInt()) {
                   case 0: return const Text('Daily', style: TextStyle(color: AppColors.textDim, fontSize: 10));
-                  case 1: return const Text('Monthly', style: TextStyle(color: AppColors.textDim, fontSize: 10));
-                  case 2: return const Text('Yearly', style: TextStyle(color: AppColors.textDim, fontSize: 10));
+                  case 1: return const Text('Weekly', style: TextStyle(color: AppColors.textDim, fontSize: 10));
+                  case 2: return const Text('Monthly', style: TextStyle(color: AppColors.textDim, fontSize: 10));
+                  case 3: return const Text('Yearly', style: TextStyle(color: AppColors.textDim, fontSize: 10));
                   default: return const Text('');
                 }
               },
@@ -170,8 +227,9 @@ class AnalyticsScreen extends StatelessWidget {
         borderData: FlBorderData(show: false),
         barGroups: [
           _makeBarGroup(0, progress[TaskCategory.daily] ?? 0, AppColors.accent2),
-          _makeBarGroup(1, progress[TaskCategory.monthly] ?? 0, AppColors.primaryLight),
-          _makeBarGroup(2, progress[TaskCategory.yearly] ?? 0, AppColors.accent1),
+          _makeBarGroup(1, progress[TaskCategory.weekly] ?? 0, AppColors.info),
+          _makeBarGroup(2, progress[TaskCategory.monthly] ?? 0, AppColors.primaryLight),
+          _makeBarGroup(3, progress[TaskCategory.yearly] ?? 0, AppColors.accent1),
         ],
       ),
     );

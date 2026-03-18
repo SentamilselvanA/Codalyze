@@ -1,22 +1,26 @@
 import 'package:hive/hive.dart';
 import '../models/leetcode_model.dart';
+import '../models/focus_area_model.dart';
 
 class LeetCodeRepository {
   static const String _profileBoxName = 'leetcode_profile';
   static const String _questionsBoxName = 'leetcode_questions';
   static const String _contestsBoxName = 'leetcode_contests';
   static const String _snapshotsBoxName = 'leetcode_snapshots';
+  static const String _focusAreasBoxName = 'leetcode_focus_areas';
 
   Box<LeetCodeProfile>? _profileBox;
   Box<LeetCodeQuestion>? _questionsBox;
   Box<LeetCodeContest>? _contestsBox;
   Box<LeetCodeSnapshot>? _snapshotsBox;
+  Box<FocusArea>? _focusAreasBox;
 
   Future<void> init() async {
     _profileBox = await Hive.openBox<LeetCodeProfile>(_profileBoxName);
     _questionsBox = await Hive.openBox<LeetCodeQuestion>(_questionsBoxName);
     _contestsBox = await Hive.openBox<LeetCodeContest>(_contestsBoxName);
     _snapshotsBox = await Hive.openBox<LeetCodeSnapshot>(_snapshotsBoxName);
+    _focusAreasBox = await Hive.openBox<FocusArea>(_focusAreasBoxName);
   }
 
   // Profile
@@ -70,5 +74,22 @@ class LeetCodeRepository {
     // Keep only one snapshot per day
     final dateKey = '${snapshot.date.year}-${snapshot.date.month}-${snapshot.date.day}';
     await _snapshotsBox?.put(dateKey, snapshot);
+  }
+
+  // Focus Areas
+  List<FocusArea> getFocusAreas() {
+    return _focusAreasBox?.values.toList() ?? [];
+  }
+
+  Future<void> addFocusArea(FocusArea area) async {
+    await _focusAreasBox?.put(area.id, area);
+  }
+
+  Future<void> updateFocusArea(FocusArea area) async {
+    await _focusAreasBox?.put(area.id, area);
+  }
+
+  Future<void> deleteFocusArea(String id) async {
+    await _focusAreasBox?.delete(id);
   }
 }

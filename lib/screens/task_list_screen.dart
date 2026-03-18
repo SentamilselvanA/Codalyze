@@ -14,7 +14,6 @@ class TaskListScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('All Tasks'),
         backgroundColor: Colors.transparent,
@@ -169,6 +168,11 @@ class TaskListScreen extends StatelessWidget {
                     isSelected: provider.filterCategory == TaskCategory.daily,
                     onTap: () => provider.setFilterCategory(TaskCategory.daily),
                   ),
+                   _FilterChip(
+                    label: 'Weekly',
+                    isSelected: provider.filterCategory == TaskCategory.weekly,
+                    onTap: () => provider.setFilterCategory(TaskCategory.weekly),
+                  ),
                   _FilterChip(
                     label: 'Monthly',
                     isSelected: provider.filterCategory == TaskCategory.monthly,
@@ -188,6 +192,11 @@ class TaskListScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Row(
                 children: [
+                  _FilterChip(
+                    label: 'Today',
+                    isSelected: provider.filterToday,
+                    onTap: () => provider.toggleFilterToday(),
+                  ),
                   _FilterChip(
                     label: 'Completed',
                     isSelected: provider.filterStatus == TaskStatus.completed,
